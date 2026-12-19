@@ -1,4 +1,4 @@
-
+﻿
 pipeline {
     agent any
 
@@ -129,7 +129,7 @@ pipeline {
                     )
                 ]) {
                     bat 'copy /Y "%SENDFLEX_ENV_FILE%" ".env"'
-                    bat 'docker compose up -d --force-recreate'
+                    bat 'docker compose -p sendflex-devops up -d'
                 }
             }
         }
