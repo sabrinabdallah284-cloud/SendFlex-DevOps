@@ -132,6 +132,11 @@ pipeline {
                 }
             }
         }
+        stage('Functional Tests') {
+            steps {
+                bat 'powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\smoke-tests.ps1'
+            }
+        }
     }
 
     post {
