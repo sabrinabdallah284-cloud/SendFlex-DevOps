@@ -55,6 +55,7 @@ services:
       start_period: 30s
 
   api-service:
+    image: ${DOCKERHUB_USERNAME:-sabrine025}/sendflex-api-service:${IMAGE_TAG:-latest}
     build:
       context: ./api-service
       dockerfile: Dockerfile
@@ -76,6 +77,7 @@ services:
       - api-db-network
 
   background-service:
+    image: ${DOCKERHUB_USERNAME:-sabrine025}/sendflex-background-service:${IMAGE_TAG:-latest}
     build:
       context: ./background-service
       dockerfile: Dockerfile
