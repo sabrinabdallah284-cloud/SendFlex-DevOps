@@ -134,7 +134,14 @@ pipeline {
         }
         stage('Functional Tests') {
             steps {
-                bat 'powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\smoke-tests.ps1'
+                withCredentials([
+                    string(
+                        credentialsId: 'sendflex-api-key',
+                        variable: 'SENDFLEX_API_KEY'
+                    )
+                ]) {
+                    bat 'powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\smoke-tests.ps1'
+                }
             }
         }
     }
