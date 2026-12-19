@@ -1,0 +1,115 @@
+﻿
+services:
+
+  sonarqube:
+    image: sonarqube:26.12.0.136340-community
+    container_name: sendflex-sonarqube
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+    volumes:
+      - sonar_data:/opt/sonarqube/data
+      - sonar_extensions:/opt/sonarqube/extensions
+      - sonar_logs:/opt/sonarqube/logs
+    networks:
+      - app-network
+
+  mysql-api:
+    image: mysql:8.4
+    container_name: sendflex-mysql-api
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_API_DATABASE}
+      MYSQL_USER: ${MYSQL_API_USER}
+      MYSQL_PASSWORD: ${MYSQL_API_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_API_ROOT_PASSWORD}
+    volumes:
+      - mysql_api_data:/var/lib/mysql
+    networks:
+      - api-db-network
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  mysql-background:
+    image: mysql:8.4
+    container_name: sendflex-mysql-background
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_BACKGROUND_DATABASE}
+      MYSQL_USER: ${MYSQL_BACKGROUND_USER}
+      MYSQL_PASSWORD: ${MYSQL_BACKGROUND_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_BACKGROUND_ROOT_PASSWORD}
+    volumes:
+      - mysql_background_data:/var/lib/mysql
+    networks:
+      - background-db-network
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  api-service:
+    build:
+      context: ./api-service
+      dockerfile: Dockerfile
+    container_name: sendflex-api-service
+    restart: unless-stopped
+    ports:
+      - "8083:8081"
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql-api:3306/${MYSQL_API_DATABASE}"
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_API_USER}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_API_PASSWORD}
+      BACKGROUND_SERVICE_URL: http://background-service:8082
+      SENDFLEX_ADMIN_TOKEN: ${SENDFLEX_ADMIN_TOKEN}
+    depends_on:
+      mysql-api:
+        condition: service_healthy
+    networks:
+      - app-network
+      - api-db-network
+
+  background-service:
+    build:
+      context: ./background-service
+      dockerfile: Dockerfile
+    container_name: sendflex-background-service
+    restart: unless-stopped
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql-background:3306/${MYSQL_BACKGROUND_DATABASE}"
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_BACKGROUND_USER}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_BACKGROUND_PASSWORD}
+      API_SERVICE_URL: http://api-service:8081
+      SENDFLEX_ADMIN_TOKEN: ${SENDFLEX_ADMIN_TOKEN}
+      GROQ_API_KEY: ${GROQ_API_KEY}
+    depends_on:
+      mysql-background:
+        condition: service_healthy
+    networks:
+      - app-network
+      - background-db-network
+
+volumes:
+  mysql_api_data:
+  mysql_background_data:
+  sonar_data:
+  sonar_extensions:
+  sonar_logs:
+
+networks:
+  app-network:
+    driver: bridge
+  api-db-network:
+    driver: bridge
+    internal: true
+  background-db-network:
+    driver: bridge
+    internal: true

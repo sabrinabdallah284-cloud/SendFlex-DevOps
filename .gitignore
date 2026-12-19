@@ -1,0 +1,11 @@
+﻿.env
+.env.*
+!.env.example
+
+**/target/
+**/.idea/
+
+background-service/CustomReportPdfService.backup.java
+
+background-service/src/main/java/com/platform/backgroundservice/service/CustomReportGenerationService.backup
+background-service/src/main/java/com/platform/backgroundservice/service/GroqService.java.bak
